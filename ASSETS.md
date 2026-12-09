@@ -11,8 +11,8 @@ copied into this standalone project, so the deployed site needs no parent folder
 | `assets/logo-dark.png` | `Astreis_Icons/astreis-black-hole.png` |
 | `assets/favicon.png` | `Astreis_Icons/astreis-sun.png`, resized to 32×32 |
 | `assets/favicon-dark.png` | `Astreis_Icons/astreis-black-hole.png`, resized to 32×32 |
-| `assets/fonts/geist.woff2` | `Astreis_Trailer/assets/graphics/fonts/Geist-latin-variable.woff2` |
-| `assets/fonts/LICENSE.txt` | The existing bundled Geist font license |
+| `assets/fonts/nunito-latin-variable.woff2` | Nunito variable font from Google Fonts (SIL Open Font License) |
+| `assets/fonts/nunito-OFL.txt` | Nunito’s SIL Open Font License |
 | `assets/screenshots/*.webp` | Native 1280×720 captures of Astreis 0.1.6 in both themes |
 | `src/shaders.js` | Unchanged shader strings from `Astreis/src/components/background/orbit-shader.ts` and `solar-shader.ts` |
 | `downloads/*` | Original files in `Astreis/release/` |
