@@ -58,10 +58,12 @@ try {
   const siteURL = process.env.QA_URL || 'http://127.0.0.1:4173/';
   await send('Page.navigate', { url: siteURL });
   for (let i=0; i<100; i++) {
-    if (await evaluate(`document.readyState === 'complete' && !!document.querySelector('.scene-light[data-ready="true"]') && !!document.querySelector('.scene-dark[data-ready="true"]')`)) break;
+    if (await evaluate(`document.readyState === 'complete' && !!document.querySelector('.scene-light[data-ready="true"]')`)) break;
     await wait(100);
   }
-  assert.equal(await evaluate(`document.querySelectorAll('.scene-material[data-ready="true"]').length`), 2, 'Both original materials should compile');
+  assert.equal(await evaluate(`document.querySelectorAll('.scene-material[data-ready="true"]').length`), 1, 'The solar material should compile');
+  assert.equal(await evaluate(`document.documentElement.dataset.theme`), 'light');
+  assert.equal(await evaluate(`document.querySelector('.theme-toggle') === null`), true);
   assert.equal(await evaluate(`document.documentElement.scrollWidth <= innerWidth`), true, 'Desktop must not overflow');
   assert.equal(await evaluate(`getComputedStyle(document.querySelector('.menu-toggle')).display`), 'none', 'Desktop must hide the mobile menu control');
   const screenshot = async name => {
@@ -75,9 +77,9 @@ try {
   await evaluate(`document.querySelector('.motion-toggle').click()`);
   assert.equal(await evaluate(`document.querySelector('.motion-toggle').getAttribute('aria-pressed')`), 'true');
   await screenshot('desktop-light');
-  await evaluate(`document.querySelector('[data-preview="home"]').click()`);
+  await evaluate(`document.querySelector('[data-preview="Windows monitor"]').click()`);
   assert.equal(await evaluate(`document.querySelector('.screenshot-dialog').open`), true, 'Full-size screenshot should open');
-  assert.equal(await evaluate(`document.querySelector('.screenshot-full').src.includes('home-light.webp')`), true);
+  assert.equal(await evaluate(`document.querySelector('.screenshot-full').src.includes('windows-monitor.webp')`), true);
   await evaluate(`document.querySelector('.screenshot-close').click()`);
   assert.equal(await evaluate(`document.querySelector('.screenshot-dialog').open`), false, 'Screenshot should close');
   for (const feature of ['home','monitor','optimize','clean','setup','ai']) {
@@ -101,36 +103,26 @@ try {
   await screenshot('about-light');
   await evaluate(`document.getElementById('download').scrollIntoView()`);
   await wait(700);
+  assert.equal(await evaluate(`document.getElementById('download-windows-tab').getAttribute('aria-selected')`), 'true');
+  assert.match(await evaluate(`document.querySelector('#windows .button').href`), /Astreis-Win-Installer\/releases\/download\/[^/]+\/Astreis-Setup\.exe$/);
+  await screenshot('download-windows');
+  await evaluate(`document.getElementById('download-windows-tab').dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowRight', bubbles:true}))`);
+  assert.equal(await evaluate(`document.getElementById('linux').hidden`), false);
   await screenshot('download-light');
-  await evaluate(`scrollTo({top:0,behavior:'instant'}); document.querySelector('.theme-toggle').click()`);
-  await wait(1400);
-  assert.equal(await evaluate(`document.documentElement.dataset.theme`), 'dark');
-  await screenshot('desktop-dark');
-  await evaluate(`document.querySelector('.motion-toggle').click()`);
-  const movingShot = async () => (await send('Page.captureScreenshot', { format: 'png', clip: { x: 950, y: 520, width: 200, height: 80, scale: 1 } })).data;
-  const before = await movingShot();
-  await wait(500);
-  const after = await movingShot();
-  assert.notEqual(before, after, 'The black-hole material visibly animates');
-  await evaluate(`document.querySelector('.motion-toggle').click()`);
+  await evaluate(`scrollTo({top:0,behavior:'instant'})`);
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
-  await evaluate(`document.querySelector('.theme-toggle').click()`);
-  await wait(1300);
   assert.equal(await evaluate(`document.documentElement.scrollWidth <= innerWidth`), true, 'Mobile must not overflow');
   await screenshot('mobile-light');
   await evaluate(`document.querySelector('.menu-toggle').click()`);
   assert.equal(await evaluate(`document.getElementById('mobile-nav').hidden`), false);
   await evaluate(`document.querySelector('#mobile-nav a').click()`);
   assert.equal(await evaluate(`document.getElementById('mobile-nav').hidden`), true);
-  await evaluate(`scrollTo({top:0,behavior:'instant'});document.querySelector('.theme-toggle').click()`);
-  await wait(1300);
-  await screenshot('mobile-dark');
   for (const width of [320, 768, 1024]) {
     await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 600 });
     assert.equal(await evaluate(`document.documentElement.scrollWidth <= innerWidth`), true, `${width}px layout must not overflow`);
   }
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
-  await evaluate(`document.querySelector('.theme-toggle').click();document.getElementById('download').scrollIntoView()`);
+  await evaluate(`document.getElementById('download').scrollIntoView()`);
   await wait(1300);
   await screenshot('download-mobile');
   await evaluate(`document.querySelectorAll('.faq-list details')[0].open=true`);
@@ -146,7 +138,7 @@ try {
   assert.deepEqual(failures, [], 'No failed network requests');
   await evaluate(`document.querySelector('.trailer-play').click()`);
   assert.equal(await evaluate(`document.querySelector('.trailer-player iframe').src`), 'https://www.youtube-nocookie.com/embed/domnL69Yfew?autoplay=1&rel=0');
-  await writeFile(path.join(output, 'qa.json'), JSON.stringify({ passed: true, checks: ['both WebGL shaders','visible sun and black-hole animation','320/390/768/1024/1440px overflow','screenshot proportions','six feature tabs','keyboard tabs','light/dark theme','pause/play','mobile menu','FAQ','reduced motion','complete .deb download'], errors, failures }, null, 2));
+  await writeFile(path.join(output, 'qa.json'), JSON.stringify({ passed: true, checks: ['solar WebGL shader','visible sun animation','320/390/768/1024/1440px overflow','screenshot proportions','six feature tabs','keyboard tabs','light-only appearance','pause/play','mobile menu','FAQ','reduced motion','complete .deb download'], errors, failures }, null, 2));
   console.log('Browser checks passed. Desktop/mobile screenshots saved in output/.');
 } finally {
   socket?.close();

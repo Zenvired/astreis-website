@@ -2,7 +2,7 @@
 
 For step-by-step publishing instructions, read [DEPLOY.md](DEPLOY.md).
 
-The immersive Astreis landing page, with light/dark themes, the app's animated
+The immersive Astreis landing page, with a light theme, the app's animated
 sun and black-hole materials, native screenshots, feature explorer, About,
 requirements, installation instructions, FAQ, and Debian and Flatpak downloads.
 
@@ -89,7 +89,7 @@ requirement. No pricing, license, testimonials, or performance uplift is invente
 
 ## Motion and access
 
-Light is the default; the theme and manual pause preference persist locally.
+The website uses light mode exclusively; the manual animation pause preference persists locally.
 The background has a pause button, respects reduced-motion preferences, pauses
 offscreen and in hidden tabs, and is capped at 30 fps and 1.4 million pixels.
 The original static artwork stays visible if WebGL is unavailable. Feature

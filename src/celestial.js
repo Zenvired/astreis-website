@@ -1,4 +1,4 @@
-import { ORBIT_VERTEX, ORBIT_FRAGMENT, SOLAR_FRAGMENT } from './shaders.js';
+import { ORBIT_VERTEX, SOLAR_FRAGMENT } from './shaders.js';
 
 // The same texture materials as the desktop app, inside a small standalone renderer.
 // No app code, Tauri API, service credential, or external runtime is required.
@@ -132,7 +132,6 @@ export class CelestialScene {
     try { this.paused = localStorage.getItem('astreis-motion') === 'paused'; } catch { /* Storage can be blocked. */ }
     this.materials = [
       new Material(host.querySelector('.scene-light'), 'light', SOLAR_FRAGMENT, 'assets/sun.png', this),
-      new Material(host.querySelector('.scene-dark'), 'dark', ORBIT_FRAGMENT, 'assets/black-hole.png', this),
     ];
     this.observer = new IntersectionObserver(entries => { this.visible = entries[0].isIntersecting; this.sync(); });
     this.observer.observe(host);

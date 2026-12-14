@@ -1,51 +1,9 @@
 import { CelestialScene } from './celestial.js';
-import { applySiteTheme, initialTheme } from './site-theme.js';
+import { applySiteTheme } from './site-theme.js';
 
-const root = document.documentElement;
-const themeButton = document.querySelector('.theme-toggle');
-let theme = initialTheme;
-const themedScreenshots = [...document.querySelectorAll('img[data-dark-src]')].map(image => ({
-  image, light: image.getAttribute('src'), dark: image.dataset.darkSrc,
-}));
+applySiteTheme();
 const scene = new CelestialScene(document.querySelector('.celestial-scene'));
-
-function syncTheme() {
-  const dark = theme === 'dark';
-  applySiteTheme(theme);
-  themeButton.setAttribute('aria-pressed', String(dark));
-  themeButton.setAttribute('aria-label', `Switch to ${dark ? 'light' : 'dark'} mode`);
-  document.querySelector('.app-preview-label').textContent = `Astreis · ${dark ? 'Dark' : 'Light'} mode`;
-  const lightShot = document.querySelector('.home-light'), darkShot = document.querySelector('.home-dark');
-  lightShot.setAttribute('aria-hidden', String(dark));
-  darkShot.setAttribute('aria-hidden', String(!dark));
-  darkShot.alt = dark ? 'The native Astreis Home screen in dark mode with its blue black hole, current profile and live hardware readings.' : '';
-  for (const shot of themedScreenshots) shot.image.src = shot[theme];
-  scene.setTheme(theme);
-}
-syncTheme();
-let themeTransition;
-themeButton.addEventListener('click', () => {
-  theme = theme === 'light' ? 'dark' : 'light';
-  themeTransition?.skipTransition();
-  if (document.startViewTransition && !scene.reduced && document.visibilityState === 'visible') {
-    const bounds = themeButton.getBoundingClientRect();
-    const x = bounds.left + bounds.width / 2, y = bounds.top + bounds.height / 2;
-    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-    root.classList.add('native-theme-transition');
-    const transition = document.startViewTransition(syncTheme);
-    themeTransition = transition;
-    transition.ready.then(() => root.animate([
-      { clipPath: `circle(0px at ${x}px ${y}px)` },
-      { clipPath: `circle(${radius}px at ${x}px ${y}px)` },
-    ], { duration: 850, easing: 'cubic-bezier(.22,1,.36,1)', pseudoElement: '::view-transition-new(root)', fill: 'both' }).finished).catch(() => {});
-    transition.finished.catch(() => {}).finally(() => {
-      if (themeTransition === transition) { root.classList.remove('native-theme-transition'); themeTransition = null; }
-    });
-  } else {
-    syncTheme();
-  }
-  try { localStorage.setItem('astreis-theme', theme); } catch { /* Optional preference. */ }
-});
+scene.setTheme('light');
 
 const motionButton = document.querySelector('.motion-toggle');
 function syncMotion() {
@@ -63,7 +21,8 @@ const fullScreenshot = screenshotDialog.querySelector('img');
 document.querySelectorAll('[data-preview]').forEach(button => button.addEventListener('click', () => {
   const source = button.classList.contains('screenshot-trigger')
     ? button.querySelector('img')
-    : document.querySelector(theme === 'dark' ? '.home-dark' : '.home-light');
+    : document.querySelector('.home-light');
+  fullScreenshot.classList.toggle('astreis-capture', source.classList.contains('astreis-capture'));
   fullScreenshot.src = source.src;
   fullScreenshot.alt = source.alt;
   document.querySelector('#screenshot-title').textContent = `Astreis — ${button.dataset.preview === 'ai' ? 'AI chat' : button.dataset.preview.charAt(0).toUpperCase() + button.dataset.preview.slice(1)}`;
@@ -77,7 +36,7 @@ screenshotDialog.addEventListener('click', event => { if (event.target === scree
 } });
 screenshotDialog.addEventListener('close', () => document.body.classList.remove('dialog-open'));
 
-const tabs = [...document.querySelectorAll('[role="tab"]')];
+const tabs = [...document.querySelectorAll('.feature-tabs [role="tab"]')];
 function selectTab(tab, focus = false) {
   for (const item of tabs) {
     const selected = item === tab;
@@ -86,12 +45,7 @@ function selectTab(tab, focus = false) {
     document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
   }
   if (focus) tab.focus();
-  // Keep the active tab in view on narrow screens without moving the page.
-  const strip = tab.parentElement;
-  const left = tab.offsetLeft - strip.offsetLeft;
-  if (left < strip.scrollLeft || left + tab.offsetWidth > strip.scrollLeft + strip.clientWidth) {
-    strip.scrollTo({ left: Math.max(0, left - 12), behavior: scene.reduced ? 'instant' : 'smooth' });
-  }
+
 }
 tabs.forEach((tab, index) => {
   tab.addEventListener('click', () => selectTab(tab));
@@ -100,6 +54,60 @@ tabs.forEach((tab, index) => {
     if (event.key in directions) { event.preventDefault(); selectTab(tabs[directions[event.key]], true); }
   });
 });
+
+const platformPicker = document.querySelector('[data-platform-tabs]');
+const platformTabs = [...platformPicker.querySelectorAll('a')];
+const platformPanels = platformTabs.map(tab => document.getElementById(tab.hash.slice(1)));
+
+function selectPlatform(index) {
+  platformTabs.forEach((tab, position) => {
+    const selected = position === index;
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    platformPanels[position].hidden = !selected;
+  });
+}
+
+function selectLinkedPlatform(shouldScroll) {
+  const target = document.getElementById(location.hash.slice(1));
+  const index = target ? platformPanels.findIndex(panel => panel.contains(target)) : -1;
+  if (index === -1 && location.hash && location.hash !== '#download') return;
+  selectPlatform(index === -1 ? 0 : index);
+  if (shouldScroll && index !== -1) {
+    const destination = target === platformPanels[index] ? platformPicker : target;
+    destination.scrollIntoView({ behavior: 'instant' });
+  }
+}
+
+function activatePlatform(index) {
+  const tab = platformTabs[index];
+  if (location.hash !== tab.hash) history.pushState(null, '', tab.hash);
+  selectPlatform(index);
+  tab.focus();
+}
+
+platformPicker.setAttribute('role', 'tablist');
+platformTabs.forEach((tab, index) => {
+  const panel = platformPanels[index];
+  tab.setAttribute('role', 'tab');
+  tab.setAttribute('aria-controls', panel.id);
+  panel.setAttribute('role', 'tabpanel');
+  panel.setAttribute('aria-labelledby', tab.id);
+  tab.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    activatePlatform(index);
+  });
+  tab.addEventListener('keydown', event => {
+    const destinations = { ArrowLeft: 1 - index, ArrowRight: 1 - index, Home: 0, End: 1, ' ': index };
+    if (!Object.hasOwn(destinations, event.key)) return;
+    event.preventDefault();
+    activatePlatform(destinations[event.key]);
+  });
+});
+selectPlatform(0);
+selectLinkedPlatform(true);
+window.addEventListener('hashchange', () => selectLinkedPlatform(true));
 
 const menuButton = document.querySelector('.menu-toggle');
 const menu = document.querySelector('#mobile-nav');
